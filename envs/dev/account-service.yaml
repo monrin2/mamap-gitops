@@ -2,7 +2,7 @@
 name: account-service
 image:
   repository: 291336070767.dkr.ecr.ap-northeast-2.amazonaws.com/mamap/account-service
-  tag: be832387b4ab3e208ffc5c0fd952af5daf4a754f
+  tag: cf742ef09aae525f639a96d2a01be68765992192
 env:
   SPRING_PROFILES_ACTIVE: develop
   SERVER_PORT: "8080"
