@@ -1,0 +1,16 @@
+# kind 전용. 맥에서 빌드해 kind load 한 로컬 이미지를 쓴다 (scripts/kind-images.sh)
+name: user-service
+image:
+  repository: mamap/user-service
+  tag: kind
+env:
+  SPRING_PROFILES_ACTIVE: develop
+  SERVER_PORT: "8080"
+  DB_HOST: mysql
+  DB_PORT: "3306"
+  REDIS_HOST: redis
+  REDIS_PORT: "6379"
+secretEnv:            # 환경변수 이름: mamap-secrets의 키
+  DB_PASSWORD: USER_DB_PASSWORD
+  JWT_SECRET: JWT_SECRET
+  INTERNAL_JWT_SECRET: INTERNAL_JWT_SECRET

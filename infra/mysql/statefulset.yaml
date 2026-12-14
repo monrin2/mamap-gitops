@@ -1,0 +1,72 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: mysql
+  labels:
+    app.kubernetes.io/name: mysql
+    app.kubernetes.io/part-of: mamap
+spec:
+  serviceName: mysql
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: mysql
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: mysql
+        app.kubernetes.io/part-of: mamap
+    spec:
+      containers:
+        - name: mysql
+          image: mysql:8.4
+          ports:
+            - name: mysql
+              containerPort: 3306
+          env:
+            - name: MYSQL_ROOT_PASSWORD
+              valueFrom: { secretKeyRef: { name: mamap-secrets, key: MYSQL_ROOT_PASSWORD } }
+            # 아래 값은 초기화 스크립트(05, 30)가 읽는다. 볼륨이 비어 있을 때 한 번만 쓰인다
+            - name: USER_DB_PASSWORD
+              valueFrom: { secretKeyRef: { name: mamap-secrets, key: USER_DB_PASSWORD } }
+            - name: ACCOUNT_DB_PASSWORD
+              valueFrom: { secretKeyRef: { name: mamap-secrets, key: ACCOUNT_DB_PASSWORD } }
+            - name: ADMIN_EMAIL
+              valueFrom: { secretKeyRef: { name: mamap-secrets, key: ADMIN_EMAIL, optional: true } }
+            - name: ADMIN_PASSWORD_HASH
+              valueFrom: { secretKeyRef: { name: mamap-secrets, key: ADMIN_PASSWORD_HASH, optional: true } }
+          # 초기화 중의 임시 서버는 TCP를 열지 않으므로, TCP ping이 되면 초기화가 끝난 것이다
+          startupProbe:
+            exec:
+              command: ["sh", "-c", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$MYSQL_ROOT_PASSWORD\" --silent"]
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            exec:
+              command: ["sh", "-c", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$MYSQL_ROOT_PASSWORD\" --silent"]
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 100m
+              memory: 512Mi
+            limits:
+              memory: 1Gi
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/mysql
+            - name: init
+              mountPath: /docker-entrypoint-initdb.d
+              readOnly: true
+      volumes:
+        - name: init
+          configMap:
+            name: mysql-init
+            defaultMode: 0555   # .sh 는 실행 권한이 있어야 한다 (없으면 MySQL 초기화가 실패한다)
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 1Gi

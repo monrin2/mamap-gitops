@@ -1,0 +1,14 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - statefulset.yaml
+  - service.yaml
+# 초기화 파일의 원본은 mamap/db/init 이다. 여기 있는 것은 scripts/sync-db-init.sh 로 만든 복사본이다
+configMapGenerator:
+  - name: mysql-init
+    files:
+      - init/05-create-accounts.sh
+      - init/10-user-schema.sql
+      - init/11-account-schema.sql
+      - init/20-user-seed.sql
+      - init/30-admin-user.sh

@@ -1,0 +1,6 @@
+# MySQL과 Redis. 네임스페이스는 적용할 때 정한다 (kubectl -n dev apply -k infra, Argo CD의 destination)
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - mysql
+  - redis

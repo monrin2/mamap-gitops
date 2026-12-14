@@ -1,0 +1,3 @@
+# 시크릿 값. *.env.example 만 올린다
+secrets/*.env
+.DS_Store

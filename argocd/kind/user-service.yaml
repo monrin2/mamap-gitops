@@ -1,0 +1,22 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: kind-user-service
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: git@github.com:monrin2/mamap-gitops.git
+    targetRevision: main
+    path: charts/service
+    helm:
+      releaseName: user-service
+      valueFiles:
+        - ../../envs/kind/user-service.yaml
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: dev
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

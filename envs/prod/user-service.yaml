@@ -1,0 +1,16 @@
+# prod (EKS, P6). image.tag는 서비스 저장소의 CI가 v* 태그 때 PR로 바꾼다. 지금 값은 첫 릴리스 전의 임시 값이다
+name: user-service
+image:
+  repository: 291336070767.dkr.ecr.ap-northeast-2.amazonaws.com/mamap/user-service
+  tag: 7b9aed0059475658b8c4c56de25cb555c116cc9b
+env:
+  SPRING_PROFILES_ACTIVE: product
+  SERVER_PORT: "8080"
+  DB_HOST: mysql
+  DB_PORT: "3306"
+  REDIS_HOST: redis
+  REDIS_PORT: "6379"
+secretEnv:            # 환경변수 이름: mamap-secrets의 키
+  DB_PASSWORD: USER_DB_PASSWORD
+  JWT_SECRET: JWT_SECRET
+  INTERNAL_JWT_SECRET: INTERNAL_JWT_SECRET

@@ -1,0 +1,46 @@
+# 공통 기본값. 서비스·환경별 파일(envs/<환경>/<서비스>.yaml)이 덮어쓴다.
+
+# 서비스 이름. Deployment·Service 이름이 되고, 다른 서비스가 http://<name>:8080 으로 부른다 (필수)
+name: ""
+
+image:
+  repository: ""        # 필수
+  tag: ""               # 필수. dev·prod는 CI가 이 한 줄만 바꾼다
+  pullPolicy: IfNotPresent
+
+replicas: 1
+containerPort: 8080
+
+# 일반 환경변수 (이름: 값). 값은 문자열로 적는다
+env: {}
+
+# 비밀 값. 환경변수 이름: Secret(secretName)의 키
+secretName: mamap-secrets
+secretEnv: {}
+
+# JVM 힙을 컨테이너 메모리 limit의 비율로 잡는다
+javaToolOptions: "-XX:MaxRAMPercentage=75"
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 384Mi
+  limits:
+    memory: 512Mi
+
+# 앱의 종료 대기(spring.lifecycle.timeout-per-shutdown-phase=20s)보다 길어야 한다
+terminationGracePeriodSeconds: 30
+# 종료 신호 전에 잠깐 기다려, Service에서 빠지기 전에 들어온 요청을 놓치지 않는다
+preStopSleepSeconds: 5
+
+probes:
+  # 기동이 끝날 때까지 liveness·readiness를 미룬다. 최대 periodSeconds × failureThreshold = 180초
+  startup:
+    periodSeconds: 5
+    failureThreshold: 36
+  readiness:
+    periodSeconds: 10
+    failureThreshold: 3
+  liveness:
+    periodSeconds: 10
+    failureThreshold: 3

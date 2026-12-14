@@ -1,0 +1,65 @@
+# mamap-gitops
+
+mamap 서비스의 배포 설정 저장소입니다. 클러스터에 무엇을 배포할지는 이 저장소의 `main`이 정합니다.
+
+| 폴더 | 내용 |
+| --- | --- |
+| `charts/service/` | 서비스 공통 Helm 차트 (Deployment, Service) |
+| `envs/kind/` | 로컬 kind용 values. 맥에서 빌드한 이미지 `mamap/<서비스>:kind` |
+| `envs/dev/` | dev용 values. ECR 이미지, `image.tag`는 서비스 저장소의 CI가 커밋 SHA로 갱신 |
+| `envs/prod/` | prod용 values. `image.tag`는 `v*` 태그 때 CI가 PR로 갱신 |
+| `infra/` | MySQL, Redis (Kustomize). DB 초기화 SQL 복사본 포함 |
+| `argocd/kind/` | kind용 Argo CD Application 4개 |
+| `scripts/` | kind 검증 스크립트 |
+| `secrets/` | Secret에 넣을 값. `*.env`는 git에 올리지 않음 |
+
+## 준비
+
+- 도구: Docker Desktop(메모리 6GB 이상 권장), kind, kubectl, helm
+- 이 저장소는 `mamap/gitops/`에 둡니다. 다른 위치면 스크립트 앞에 `MAMAP_HOME=<mamap 루트>`를 붙입니다.
+- 스크립트에 실행 권한이 없으면 `chmod +x scripts/*.sh`
+- `secrets/dev.env.example`을 `secrets/dev.env`로 복사해 값을 채웁니다. `mamap/docker/k8s-check.env`와 형식이 같습니다.
+
+스크립트의 `kubectl`·`helm` 명령은 모두 `kind-mamap` 컨텍스트로만 실행됩니다.
+
+## kind 검증 1단계: helm으로 직접 배포
+
+```bash
+./scripts/lint.sh          # 차트와 매니페스트 문법 검사 (클러스터 불필요)
+./scripts/kind-up.sh       # 클러스터 mamap, 네임스페이스 dev
+./scripts/kind-images.sh   # jar·이미지 빌드, 클러스터에 적재
+./scripts/secrets.sh dev   # Secret mamap-secrets
+./scripts/kind-deploy.sh   # MySQL·Redis, 서비스 3개
+./scripts/kind-check.sh    # 로그인·계좌 조회, 메모리 사용량
+```
+
+- 서비스 코드를 고친 뒤: `./scripts/kind-images.sh` (이미지를 다시 넣고 Pod를 재시작)
+- values나 차트를 고친 뒤: `./scripts/kind-deploy.sh`
+- Secret의 DB 비밀번호나 초기화 SQL을 바꾼 뒤: `./scripts/kind-deploy.sh --reset-db` (DB 데이터 삭제)
+
+## kind 검증 2단계: Argo CD
+
+1. 이 저장소를 GitHub `main`에 push합니다. Argo CD는 push된 커밋만 읽습니다.
+2. 읽기 전용 deploy key를 만들어 공개키를 저장소 Settings → Deploy keys에 등록합니다.
+   ```bash
+   ssh-keygen -t ed25519 -f ~/.ssh/mamap-gitops-argocd -N ""
+   ```
+3. `./scripts/argocd-kind.sh ~/.ssh/mamap-gitops-argocd`
+
+이후에는 `envs/kind/*.yaml`을 고쳐 push하면 Argo CD가 반영합니다(기본 확인 주기 3분). 이 단계부터 `kind-deploy.sh`로 서비스를 설치하지 않습니다.
+
+연습할 것:
+
+- Sync: `envs/kind/user-service.yaml`에 `replicas: 2`를 추가해 push → Pod 2개
+- Self-heal: `kubectl --context kind-mamap -n dev scale deployment user-service --replicas=3` → git 값으로 복귀
+- 롤백: 위 커밋을 `git revert` 후 push → Pod 1개
+
+## DB 초기화 SQL
+
+원본은 `mamap/db/init`입니다. 원본을 고친 뒤 `./scripts/sync-db-init.sh`로 복사하고 커밋합니다. `infra/mysql/init/`의 파일을 직접 고치지 않습니다.
+
+## 정리
+
+```bash
+kind delete cluster --name mamap
+```

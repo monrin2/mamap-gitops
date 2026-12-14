@@ -1,0 +1,16 @@
+# dev (EKS, P6). image.tag는 서비스 저장소의 CI가 develop/eks push 때 커밋 SHA로 바꾼다. tag 줄은 한 줄로 유지한다
+name: user-service
+image:
+  repository: 291336070767.dkr.ecr.ap-northeast-2.amazonaws.com/mamap/user-service
+  tag: 7b9aed0059475658b8c4c56de25cb555c116cc9b
+env:
+  SPRING_PROFILES_ACTIVE: develop
+  SERVER_PORT: "8080"
+  DB_HOST: mysql
+  DB_PORT: "3306"
+  REDIS_HOST: redis
+  REDIS_PORT: "6379"
+secretEnv:            # 환경변수 이름: mamap-secrets의 키
+  DB_PASSWORD: USER_DB_PASSWORD
+  JWT_SECRET: JWT_SECRET
+  INTERNAL_JWT_SECRET: INTERNAL_JWT_SECRET
