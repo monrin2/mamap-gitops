@@ -13,7 +13,7 @@ done
 kubectl --context "$CTX" -n "$NS" port-forward svc/gateway-service "${PORT}:8080" >/dev/null 2>&1 &
 PF_PID=$!
 HEADERS=$(mktemp)
-trap 'kill "$PF_PID" 2>/dev/null || true; rm -f "$HEADERS"' EXIT
+trap 'kill "$PF_PID" 2>/dev/null || true; wait "$PF_PID" 2>/dev/null || true; rm -f "$HEADERS"' EXIT
 code=000
 for _ in $(seq 1 20); do
   code=$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:${PORT}/actuator/health/readiness" || true)
@@ -44,13 +44,19 @@ fi
 echo "토큰 없이 계좌 조회 → $(curl -s -o /dev/null -w '%{http_code}' "http://localhost:${PORT}/api/account/user/1")  (401이어야 정상)"
 
 echo "--- 메모리 사용량 (컨테이너 cgroup 기준, MiB)"
+# 사용 = 앱(힙·메타스페이스 등 회수할 수 없는 메모리) + 파일 캐시(jar 등, 부족하면 커널이 회수) + 기타.
+# limit 초과로 강제 종료되는지는 '앱' 값이 좌우한다. 여유는 앱 값을 기준으로 본다.
 mem() {  # 대상(deploy/이름 또는 statefulset/이름)
-  local cur lim
+  local cur lim stat anon file lim_txt
   cur=$(k -n "$NS" exec "$1" -- sh -c 'cat /sys/fs/cgroup/memory.current 2>/dev/null || cat /sys/fs/cgroup/memory/memory.usage_in_bytes' 2>/dev/null || true)
   lim=$(k -n "$NS" exec "$1" -- sh -c 'cat /sys/fs/cgroup/memory.max 2>/dev/null || cat /sys/fs/cgroup/memory/memory.limit_in_bytes' 2>/dev/null || true)
+  stat=$(k -n "$NS" exec "$1" -- sh -c 'cat /sys/fs/cgroup/memory.stat 2>/dev/null || cat /sys/fs/cgroup/memory/memory.stat' 2>/dev/null || true)
   case "$cur" in ''|*[!0-9]*) echo "$1: 읽지 못함"; return ;; esac
   case "$lim" in ''|*[!0-9]*) lim_txt="제한 없음" ;; *) lim_txt="limit $((lim / 1048576))" ;; esac
-  echo "$1: 사용 $((cur / 1048576)) / $lim_txt"
+  anon=$(printf '%s\n' "$stat" | awk '$1=="anon"||$1=="rss"{print $2; exit}')
+  file=$(printf '%s\n' "$stat" | awk '$1=="file"||$1=="cache"{print $2; exit}')
+  case "$anon$file" in ''|*[!0-9]*) echo "$1: 사용 $((cur / 1048576)) / $lim_txt"; return ;; esac
+  echo "$1: 사용 $((cur / 1048576)) (앱 $((anon / 1048576)) + 파일 캐시 $((file / 1048576))) / $lim_txt"
 }
 for s in "${SERVICES[@]}"; do mem "deploy/$s"; done
 mem statefulset/mysql
