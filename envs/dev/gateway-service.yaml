@@ -2,7 +2,7 @@
 name: gateway-service
 image:
   repository: 291336070767.dkr.ecr.ap-northeast-2.amazonaws.com/mamap/gateway-service
-  tag: 0b6b4afca5157598aee2664191a0622d3dec32ae
+  tag: 7436f60f8073603981452272a98737aeec1060d4
 env:
   SPRING_PROFILES_ACTIVE: develop
   SERVER_PORT: "8080"
