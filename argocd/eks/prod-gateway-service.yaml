@@ -1,0 +1,19 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: prod-gateway-service
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: git@github.com:monrin2/mamap-gitops.git
+    targetRevision: main
+    path: charts/service
+    helm:
+      releaseName: gateway-service
+      valueFiles:
+        - ../../envs/prod/gateway-service.yaml
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: prod
+  # prod는 자동 Sync를 두지 않는다. git이 바뀌면 OutOfSync로 표시되고, 사람이 Sync를 눌러야 배포된다

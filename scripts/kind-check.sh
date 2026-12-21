@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # kind에 배포된 서비스를 확인한다: Pod 상태, 게이트웨이 경유 로그인·계좌 조회, Pod별 메모리 사용량.
 # 사용법: ./scripts/kind-check.sh            (관리자 비밀번호를 물어본다)
+unset KUBE_CONTEXT   # kind 전용 스크립트. 항상 kind-mamap 컨텍스트를 쓴다
 source "$(dirname "$0")/_common.sh"
 need kubectl; need curl; need_cluster
 PORT=18080

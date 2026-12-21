@@ -10,6 +10,7 @@ mamap 서비스의 배포 설정 저장소입니다. 클러스터에 무엇을 �
 | `envs/prod/` | prod용 values. `image.tag`는 `v*` 태그 때 CI가 PR로 갱신 |
 | `infra/` | MySQL, Redis (Kustomize). DB 초기화 SQL 복사본 포함 |
 | `argocd/kind/` | kind용 Argo CD Application 4개 |
+| `argocd/eks/` | EKS용 Argo CD Application 8개 (dev 자동 Sync, prod 수동 Sync) |
 | `scripts/` | kind 검증 스크립트 |
 | `secrets/` | Secret에 넣을 값. `*.env`는 git에 올리지 않음 |
 
@@ -53,6 +54,40 @@ mamap 서비스의 배포 설정 저장소입니다. 클러스터에 무엇을 �
 - Sync: `envs/kind/user-service.yaml`에 `replicas: 2`를 추가해 push → Pod 2개
 - Self-heal: `kubectl --context kind-mamap -n dev scale deployment user-service --replicas=3` → git 값으로 복귀
 - 롤백: 위 커밋을 `git revert` 후 push → Pod 1개
+
+## EKS (P6)
+
+클러스터 생성과 삭제는 `mamap/infra/aws/`의 `p6-up.sh`, `p6-down.sh`로 합니다. 떠 있는 동안 시간당 약 $0.36이 과금되므로 연습이 끝나면 반드시 지웁니다.
+
+준비 (비용 없음):
+
+1. `envs/dev/gateway-service.yaml`, `envs/prod/gateway-service.yaml`의 `ingress.inboundCidrs`에 내 공인 IP를 넣습니다. 확인: `curl -s https://checkip.amazonaws.com` → `"<IP>/32"`
+2. `secrets/prod.env`를 만듭니다 (`dev.env`와 다른 값).
+3. `./scripts/lint.sh` 후 커밋, push.
+
+생성부터 삭제까지:
+
+```bash
+# mamap 루트에서
+AWS_PROFILE=nyogtha ./infra/aws/p6-up.sh            # 과금 시작. 15~20분
+
+# mamap/gitops 에서
+KUBE_CONTEXT=mamap-eks ./scripts/secrets.sh dev
+KUBE_CONTEXT=mamap-eks ./scripts/secrets.sh prod
+./scripts/eks-bootstrap.sh ~/.ssh/mamap-gitops-argocd  # Argo CD, Application 8개
+./scripts/eks-check.sh dev                            # dev는 자동 배포
+./scripts/eks-check.sh prod                           # prod는 Argo CD에서 Sync 한 뒤
+
+# mamap 루트에서
+AWS_PROFILE=nyogtha ./infra/aws/p6-down.sh          # 삭제 후 남은 리소스 조회까지
+```
+
+| 환경 | values | Application | Sync | ALB 포트 |
+| --- | --- | --- | --- | --- |
+| dev | `envs/dev` | `argocd/eks/dev-*` | 자동, Self-heal | 80 |
+| prod | `envs/prod` | `argocd/eks/prod-*` | 수동 | 8080 |
+
+kind용 스크립트(`kind-*.sh`, `argocd-kind.sh`)는 항상 `kind-mamap` 컨텍스트만, EKS용(`eks-*.sh`)은 항상 `mamap-eks` 컨텍스트만 씁니다.
 
 ## DB 초기화 SQL
 

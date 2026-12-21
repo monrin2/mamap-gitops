@@ -2,6 +2,7 @@
 # MySQL·Redis를 적용하고 서비스 3개를 helm으로 설치한다(이미 있으면 갱신). values는 envs/kind
 # 사용법: ./scripts/kind-deploy.sh             
 #         ./scripts/kind-deploy.sh --reset-db   MySQL을 볼륨까지 지우고 처음부터 초기화한다 (DB 데이터가 모두 사라진다)
+unset KUBE_CONTEXT   # kind 전용 스크립트. 항상 kind-mamap 컨텍스트를 쓴다
 source "$(dirname "$0")/_common.sh"
 need kubectl; need helm; need_cluster
 k -n "$NS" get secret mamap-secrets >/dev/null 2>&1 || { echo "Secret mamap-secrets 가 없습니다. 먼저 ./scripts/secrets.sh $NS 를 실행하세요"; exit 1; }

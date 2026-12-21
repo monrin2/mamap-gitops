@@ -2,6 +2,7 @@
 # kind 클러스터 mamap 과 네임스페이스 dev 를 만든다. 이미 있으면 건너뛴다.
 # 사용법: ./scripts/kind-up.sh
 # 삭제:   kind delete cluster --name mamap   (클러스터 안의 DB 데이터도 함께 지워진다)
+unset KUBE_CONTEXT   # kind 전용 스크립트. 항상 kind-mamap 컨텍스트를 쓴다
 source "$(dirname "$0")/_common.sh"
 need kind; need kubectl
 

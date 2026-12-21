@@ -1,0 +1,18 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: dev-infra
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: git@github.com:monrin2/mamap-gitops.git
+    targetRevision: main
+    path: infra
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: dev
+  syncPolicy:
+    automated:
+      prune: false      # DB는 git에서 빠졌다고 자동으로 지우지 않는다
+      selfHeal: true

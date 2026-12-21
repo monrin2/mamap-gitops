@@ -30,6 +30,13 @@ resources:
   limits:
     memory: 768Mi
 
+# 외부 노출 (EKS의 ALB). gateway의 dev·prod values에서만 켠다. AWS Load Balancer Controller가 있어야 한다
+ingress:
+  enabled: false
+  groupName: mamap        # 같은 이름의 Ingress는 ALB 하나를 함께 쓴다 (dev와 prod가 공유)
+  port: 80                # ALB가 듣는 포트. 환경마다 다르게 준다 (dev 80, prod 8080)
+  inboundCidrs: ""        # 접근을 허용할 IP 대역. 켤 때 필수. 예: "203.0.113.10/32"
+
 # 앱의 종료 대기(spring.lifecycle.timeout-per-shutdown-phase=20s)보다 길어야 한다
 terminationGracePeriodSeconds: 30
 # 종료 신호 전에 잠깐 기다려, Service에서 빠지기 전에 들어온 요청을 놓치지 않는다

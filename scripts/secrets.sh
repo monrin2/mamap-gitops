@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # secrets/<네임스페이스>.env 를 읽어 Secret mamap-secrets 를 만든다(있으면 갱신). 값은 화면에 출력하지 않는다.
-# 사용법: ./scripts/secrets.sh dev
-# 주의: DB 비밀번호와 관리자 정보는 MySQL 볼륨이 비어 있을 때 한 번만 쓰인다. 나중에 바꾸면 ./scripts/kind-deploy.sh --reset-db 가 필요하다
+# 사용법: ./scripts/secrets.sh dev                              (kind)
+#         KUBE_CONTEXT=mamap-eks ./scripts/secrets.sh dev       (EKS. prod 도 같은 방식)
+# 주의: DB 비밀번호와 관리자 정보는 MySQL 볼륨이 비어 있을 때 한 번만 쓰인다. 나중에 바꾸면 MySQL을 볼륨까지 지우고 다시 만들어야 한다 (kind: ./scripts/kind-deploy.sh --reset-db)
 source "$(dirname "$0")/_common.sh"
 need kubectl; need_cluster
 TARGET_NS="${1:?사용법: ./scripts/secrets.sh <네임스페이스>   예: ./scripts/secrets.sh dev}"
@@ -31,4 +32,4 @@ if grep -q "^ADMIN_PASSWORD_HASH=<" "$CLEAN"; then echo "ADMIN_PASSWORD_HASH 가
 
 k create namespace "$TARGET_NS" --dry-run=client -o yaml | k apply -f -
 k -n "$TARGET_NS" create secret generic mamap-secrets --from-env-file="$CLEAN" --dry-run=client -o yaml | k apply -f -
-echo "Secret mamap-secrets ($TARGET_NS) 키: $(cut -d= -f1 "$CLEAN" | tr '\n' ' ')"
+echo "[$CTX] Secret mamap-secrets ($TARGET_NS) 키: $(cut -d= -f1 "$CLEAN" | tr '\n' ' ')"

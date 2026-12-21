@@ -5,6 +5,7 @@
 # 준비:   1) 이 저장소가 GitHub(monrin2/mamap-gitops)의 main에 push돼 있어야 한다. Argo CD는 push된 커밋만 읽는다
 #         2) ssh-keygen -t ed25519 -f ~/.ssh/mamap-gitops-argocd -N "" 로 키를 만들고,
 #            공개키(.pub)를 저장소 Settings → Deploy keys 에 등록한다 (Allow write access 는 체크하지 않는다)
+unset KUBE_CONTEXT   # kind 전용 스크립트. 항상 kind-mamap 컨텍스트를 쓴다
 source "$(dirname "$0")/_common.sh"
 need kubectl; need helm; need_cluster
 ARGOCD_VERSION=v3.6.4
