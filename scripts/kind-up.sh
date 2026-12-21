@@ -11,5 +11,8 @@ if kind get clusters 2>/dev/null | grep -qx "$CLUSTER"; then
 else
   kind create cluster --config kind/kind-config.yaml
 fi
+# Docker Desktop 을 시작하면 노드 컨테이너가 자동으로 뜨게 한다 (kind 기본값은 on-failure:1)
+docker update --restart always "${CLUSTER}-control-plane" >/dev/null \
+  && echo "설정   ${CLUSTER}-control-plane 재시작 정책 always"
 k create namespace "$NS" --dry-run=client -o yaml | k apply -f -
 k get nodes
