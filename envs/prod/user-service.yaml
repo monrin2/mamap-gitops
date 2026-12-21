@@ -2,7 +2,7 @@
 name: user-service
 image:
   repository: 291336070767.dkr.ecr.ap-northeast-2.amazonaws.com/mamap/user-service
-  tag: v0.0.2
+  tag: v0.0.3
 env:
   SPRING_PROFILES_ACTIVE: product
   SERVER_PORT: "8080"
