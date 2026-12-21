@@ -24,4 +24,4 @@ resources:
 ingress:
   enabled: true
   port: 80                 # ALB 하나를 dev(80)와 prod(8080)가 함께 쓴다
-  inboundCidrs: ""         # 내 공인 IP를 넣는다. 예: "203.0.113.10/32"  확인: curl -s https://checkip.amazonaws.com
+  inboundCidrs: "50.231.33.222/32,110.14.110.110/32"         # 내 공인 IP를 넣는다. 예: "203.0.113.10/32"  확인: curl -s https://checkip.amazonaws.com
